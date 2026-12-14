@@ -13,8 +13,8 @@ internal class StarlingAudioSink(
     private val output: OutputStream,
     private val onFailure: () -> Unit,
 ) : AudioSink {
-    // At most ten seconds of 100 ms reads. Fail the session rather than delivering audio with gaps.
-    private val queue = LinkedBlockingQueue<ByteArray>(100)
+    // At most ten seconds of 25 ms reads. Fail the session rather than delivering audio with gaps.
+    private val queue = LinkedBlockingQueue<ByteArray>(400)
     private val end = ByteArray(0)
     private val aborted = AtomicBoolean()
     override var samplesWritten = 0L

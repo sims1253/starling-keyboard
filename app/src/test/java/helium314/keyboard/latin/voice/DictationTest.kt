@@ -23,7 +23,7 @@ class DictationTest {
                 Source.PHONE -> FakeSource(kind, clock, emptyList(), tail = 1, onRead = { if (++phoneReads == 20) engine.stop() })
             }
         }
-        engine = RecordingEngine(sources, sink, 16_000, preferBluetooth = true, bluetoothAvailable = { true }, listener = listener, clock = clock::get)
+        engine = RecordingEngine(sources, sink, 16_000, preferBluetooth = true, bluetoothAvailable = { true }, listener = listener, clock = clock::get, readChunkMs = 100)
         engine.runLoop()
         assertEquals(listOf(SourcePolicy.Cue.FALLBACK_TO_PHONE), listener.cues)
         assertTrue(sink.finished)
@@ -43,7 +43,7 @@ class DictationTest {
             // 30 reads (3 s) of zeros, then speech; stop after 50 reads
             FakeSource(kind, clock, List(30) { 2 } + List(20) { 1 }, onRead = { if (it == 49) engine.stop() })
         }
-        engine = RecordingEngine(sources, sink, 16_000, preferBluetooth = true, bluetoothAvailable = { true }, listener = listener, clock = clock::get)
+        engine = RecordingEngine(sources, sink, 16_000, preferBluetooth = true, bluetoothAvailable = { true }, listener = listener, clock = clock::get, readChunkMs = 100)
         engine.runLoop()
         assertTrue(listener.cues.isEmpty())
         assertEquals(Source.BLUETOOTH, listener.statuses.last().source)
@@ -62,7 +62,7 @@ class DictationTest {
             opened += kind
             FakeSource(kind, clock, emptyList(), onRead = { if (it == 9) engine.stop() })
         }
-        engine = RecordingEngine(sources, sink, 16_000, preferBluetooth = false, bluetoothAvailable = { asked = true; true }, listener = listener, clock = clock::get)
+        engine = RecordingEngine(sources, sink, 16_000, preferBluetooth = false, bluetoothAvailable = { asked = true; true }, listener = listener, clock = clock::get, readChunkMs = 100)
         engine.runLoop()
         assertEquals(listOf(Source.PHONE), opened)
         assertTrue(!asked)
@@ -81,6 +81,38 @@ class DictationTest {
         engine.runLoop()
         assertTrue(sink.aborted)
         assertTrue(!sink.finished)
+    }
+
+    @Test
+    fun `default phone capture uses 25 ms reads and finishes sink before closing source`() {
+        val clock = FakeClock()
+        val events = mutableListOf<String>()
+        val sink = object : AudioSink {
+            override var samplesWritten = 0L
+                private set
+            override fun write(pcm: ShortArray, count: Int) { samplesWritten += count }
+            override fun finish() { events += "sink.finish" }
+            override fun abort() { events += "sink.abort" }
+        }
+        lateinit var engine: RecordingEngine
+        val sources = PcmSourceFactory { kind, _, _ ->
+            object : PcmSource {
+                override val kind = kind
+                private var reads = 0
+                override fun read(buffer: ShortArray, count: Int): Int {
+                    if (reads == 0) buffer.fill(0, 0, count) else buffer.fill(100, 0, count)
+                    if (++reads == 4) engine.stop()
+                    return count
+                }
+                override fun routed() = RoutedInput.PHONE
+                override fun close() { events += "source.close" }
+            }
+        }
+        engine = RecordingEngine(sources, sink, 16_000, preferBluetooth = false, bluetoothAvailable = { false }, listener = RecordingListener(), clock = clock::get)
+        engine.runLoop()
+        // 4 x 25 ms reads at 16 kHz = 1600 samples, including the initial quiet phone chunk.
+        assertEquals(1600L, sink.samplesWritten)
+        assertEquals(listOf("sink.finish", "source.close"), events)
     }
 
     // ---- text joiner: Gboard-like spacing and capitals ----

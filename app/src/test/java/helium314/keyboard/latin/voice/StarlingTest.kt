@@ -72,7 +72,7 @@ class StarlingTest {
         var failures = 0
         val sink = StarlingAudioSink(out) { failures++ }
         try {
-            repeat(150) { sink.write(shortArrayOf(1), 1) }
+            repeat(450) { sink.write(shortArrayOf(1), 1) }
             assertEquals(1, failures)
         } finally {
             release.countDown()
