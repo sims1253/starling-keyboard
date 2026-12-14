@@ -13,7 +13,9 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WRITE_USER_DICTIONARY" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
-    <!-- Droneboard dictation: the keyboard records, Offline Speech to Text transcribes -->
+    <uses-permission android:name="dev.starling.mobile.permission.DICTATE" />
+    <uses-permission android:name="dev.starling.mobile.experimental.permission.DICTATE" />
+    <uses-permission android:name="dev.starling.mobile.debug.permission.DICTATE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- setCommunicationDevice, to record from a Bluetooth headset -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
@@ -125,18 +127,6 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
                 android:resource="@xml/clipboard_provider_path"/>
         </provider>
 
-        <!-- Droneboard: hands the recording of a dictation to Offline Speech to Text, which transcribes it.
-             Not exported: only an app given a read grant for one file can open it, and only OSTT is given one. -->
-        <provider android:name="helium314.keyboard.latin.voice.DictationAudioProvider"
-            android:authorities="${applicationId}.dictationaudio"
-            android:enabled="true"
-            android:grantUriPermissions="true"
-            android:exported="false">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/dictation_provider_path"/>
-        </provider>
-
     </application>
 
     <queries>
@@ -152,10 +142,11 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
-        <!-- Offline Speech to Text, for dictation -->
+        <package android:name="dev.starling.mobile" />
+        <package android:name="dev.starling.mobile.experimental" />
+        <package android:name="dev.starling.mobile.debug" />
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
-        <package android:name="app.offlinespeechtotext" />
     </queries>
 </manifest>

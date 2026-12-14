@@ -10,6 +10,7 @@ import android.view.inputmethod.EditorInfo
 import android.widget.ImageButton
 import android.widget.TextView
 import androidx.core.content.edit
+import dev.starling.mobile.dictation.DictationContract as Wire
 import helium314.keyboard.ShadowDictionaryFacilitatorImpl
 import helium314.keyboard.ShadowInputMethodService
 import helium314.keyboard.event.Event
@@ -46,7 +47,7 @@ class DictationUndoTest {
     private val latinIME = Robolectric.setupService(LatinIME::class.java)
     private val keyboardSwitcher = KeyboardSwitcher.getInstance()
     private val dictationField = LatinIME::class.java.getDeclaredField("mDictation").apply { isAccessible = true }
-    private val fieldProp = DictationController::class.java.getDeclaredField("field").apply { isAccessible = true }
+    private fun property(name: String) = DictationController::class.java.getDeclaredField(name).apply { isAccessible = true }
     private var suggestionStripView: SuggestionStripView
 
     init {
@@ -82,10 +83,16 @@ class DictationUndoTest {
         cm.setPrimaryClip(ClipData.newPlainText("", ""))
     }
 
+    private fun beginDictation(): StarlingDictationClient.Listener {
+        val generation = property("generation").getLong(dictation)
+        val editor = assertNotNull(DictationEditor.capture(latinIME, generation))
+        editor.begin()
+        property("editor").set(dictation, editor)
+        return property("listener").get(dictation) as StarlingDictationClient.Listener
+    }
+
     private fun simulateDictation(text: String) {
-        val editor = latinIME.currentInputEditorInfo
-        fieldProp.set(dictation, editor?.packageName to (editor?.fieldId ?: 0))
-        dictation.onText(text, last = true)
+        beginDictation().result(Transcript(text, "direct", 0))
     }
 
     private fun pressBackspace() {
@@ -140,7 +147,7 @@ class DictationUndoTest {
     }
 
     @Test
-    fun deleteDictationPillCopiesToClipboardAndOffersOneTapUndo() {
+    fun deleteDictationPillLeavesClipboardUntouchedAndOffersOneTapUndo() {
         startField(backspaceUndo = false)
 
         simulateDictation("hello world")
@@ -149,10 +156,10 @@ class DictationUndoTest {
         assertNotNull(deletePill)
         assertEquals(latinIME.getString(R.string.voice_delete_dictation), deletePill.text.toString())
 
-        // Tap "Delete dictation": removes the whole block, copies it to clipboard, switches pill to "Undo".
+        // Tap "Delete dictation": removes the whole block, switches pill to "Undo".
         deletePill.performClick()
         assertEquals("", ShadowInputMethodService.text)
-        assertEquals("Hello world", clipboardText())
+        assertEquals("", clipboardText())
         assertTrue(suggestionStripView.isDictationActionVisible)
         val undoPill = findPillTextView()
         assertNotNull(undoPill)
@@ -165,7 +172,7 @@ class DictationUndoTest {
     }
 
     @Test
-    fun optInBackspaceUndoDeletesBlockCopiesToClipboardAndOffersUndo() {
+    fun optInBackspaceUndoDeletesBlockLeavesClipboardUntouchedAndOffersUndo() {
         startField(backspaceUndo = true)
 
         simulateDictation("hello world")
@@ -173,7 +180,7 @@ class DictationUndoTest {
 
         pressBackspace()
         assertEquals("", ShadowInputMethodService.text)
-        assertEquals("Hello world", clipboardText())
+        assertEquals("", clipboardText())
         assertTrue(suggestionStripView.isDictationActionVisible)
         val undoPill = findPillTextView()
         assertNotNull(undoPill)
@@ -185,22 +192,81 @@ class DictationUndoTest {
     }
 
     @Test
-    fun incognitoModeSkipsClipboardCopyOnDeleteButStillOffersUndo() {
-        startField(backspaceUndo = false, incognito = true)
-
+    fun incognitoModeCommitsVerbatimWithoutRetainingAnUndoBlock() {
+        startField(incognito = true)
         simulateDictation("secret note")
-        assertEquals("Secret note", ShadowInputMethodService.text)
+        assertEquals("secret note", ShadowInputMethodService.text)
+        assertFalse(suggestionStripView.isDictationActionVisible)
+        assertEquals("", clipboardText())
+    }
 
-        val deletePill = findPillTextView()
-        assertNotNull(deletePill)
-        deletePill.performClick()
+    @Test
+    fun replacementAndGenerationGuard() {
+        startField()
+        val field = assertNotNull(DictationEditor.capture(latinIME, 12))
+        field.begin()
+        field.preview("eins")
+        field.preview("eins zwei")
+        assertEquals("Eins zwei", ShadowInputMethodService.text)
+        field.clearPreview()
         assertEquals("", ShadowInputMethodService.text)
-        assertEquals("", clipboardText(), "Incognito mode must not copy deleted dictation to system clipboard")
+        val result = Transcript("drei", "direct", 0)
+        assertNull(field.commit(result, 13))
+        assertEquals("", ShadowInputMethodService.text)
+        assertEquals("Drei", field.commit(result, 12))
+        assertNull(field.commit(result, 12))
+        assertEquals("Drei", ShadowInputMethodService.text)
+    }
 
-        val undoPill = findPillTextView()
-        assertNotNull(undoPill)
-        undoPill.performClick()
-        assertEquals("Secret note", ShadowInputMethodService.text)
+    @Test
+    fun editorActionRequiresSuccessfulInsertion() {
+        startField()
+        ShadowInputMethodService.imeOptions = EditorInfo.IME_ACTION_SEND
+        val result = Transcript("send", "direct", Wire.FLAG_INSERT_ACTION)
+        ShadowInputMethodService.rejectCommit = true
+        beginDictation().result(result)
+        assertNull(ShadowInputMethodService.editorAction)
+        ShadowInputMethodService.rejectCommit = false
+        beginDictation().result(result)
+        assertEquals(EditorInfo.IME_ACTION_SEND, ShadowInputMethodService.editorAction)
+    }
+
+    @Test
+    fun stagedAndHeldTextWaitForInsert() {
+        startField()
+        val listener = beginDictation()
+        listener.partial("first", Wire.DELIVERY_COMPOSING)
+        assertEquals("First", ShadowInputMethodService.composingText)
+        listener.partial("wait", Wire.DELIVERY_HELD)
+        assertEquals("", ShadowInputMethodService.text)
+        listener.partial("draft", Wire.DELIVERY_DRAFT)
+        listener.result(Transcript("message", "message", Wire.FLAG_STAGED))
+        assertEquals("", ShadowInputMethodService.text)
+        listener.result(Transcript("edited", "message", Wire.FLAG_STAGED))
+        dictation.onInsert()
+        dictation.onInsert()
+        assertEquals("Edited", ShadowInputMethodService.text)
+    }
+
+    @Test
+    fun noLearningNeverReadsContextOrPreviews() {
+        startField()
+        ShadowInputMethodService.imeOptions = EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+        val reads = ShadowInputMethodService.surroundingReads
+        val listener = beginDictation()
+        listener.partial("private", Wire.DELIVERY_COMPOSING)
+        assertEquals("", ShadowInputMethodService.text)
+        listener.result(Transcript("private", "direct", Wire.FLAG_EPHEMERAL))
+        assertEquals("private", ShadowInputMethodService.text)
+        assertEquals(reads, ShadowInputMethodService.surroundingReads)
+        assertFalse(suggestionStripView.isDictationActionVisible)
+    }
+
+    @Test
+    fun passwordRejectsDictation() {
+        startField()
+        ShadowInputMethodService.currentInputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        assertNull(DictationEditor.capture(latinIME, 12))
     }
 
     @Test

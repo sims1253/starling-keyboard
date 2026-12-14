@@ -12,6 +12,14 @@ val keystoreProperties = Properties().apply {
     val path = System.getenv("APP_SIGNING_PROPERTIES")
         ?: "${System.getProperty("user.home")}/.apk-signing-keystore/signing.properties"
     File(path).takeIf { it.exists() }?.inputStream()?.use { load(it) }
+    mapOf(
+        "storeFile" to "STARLING_ANDROID_KEYSTORE",
+        "storePassword" to "STARLING_ANDROID_KEYSTORE_PASSWORD",
+        "keyAlias" to "STARLING_ANDROID_KEY_ALIAS",
+        "keyPassword" to "STARLING_ANDROID_KEY_PASSWORD",
+    ).forEach { (key, env) ->
+        System.getenv(env)?.takeIf { it.isNotBlank() }?.let { setProperty(key, it) }
+    }
 }
 
 android {
@@ -29,7 +37,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "today.cypherpunk.droneboard"
+        applicationId = "dev.starling.keyboard"
         minSdk = 21
         targetSdk = 37
         versionCode = 10002
@@ -88,7 +96,7 @@ android {
             }
             variant.outputs.forEach { output ->
                 if (output is com.android.build.api.variant.impl.VariantOutputImpl) {
-                    output.outputFileName = "Droneboard_${defaultConfig.versionName}-${variant.buildType}.apk"
+                    output.outputFileName = "StarlingKeyboard_${defaultConfig.versionName}-${variant.buildType}.apk"
                 }
             }
         }
@@ -109,6 +117,7 @@ android {
     }
 
     buildFeatures {
+        aidl = true
         viewBinding = true
         buildConfig = true
         compose = true
@@ -119,7 +128,7 @@ android {
             path = File("src/main/jni/Android.mk")
         }
     }
-    ndkVersion = "28.0.13004108"
+    ndkVersion = "28.2.13676358"
 
     packaging {
         jniLibs {

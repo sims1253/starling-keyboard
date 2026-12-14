@@ -69,9 +69,9 @@ fun MainSettingsScreen(
     onClickBack: () -> Unit,
 ) {
     val ctx = LocalContext.current
-    var osttStatus by remember { mutableStateOf(checkOsttStatus(ctx)) }
+    var dictationStatus by remember { mutableStateOf(checkDictationStatus(ctx)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        osttStatus = checkOsttStatus(ctx)
+        dictationStatus = checkDictationStatus(ctx)
     }
     SearchSettingsScreen(
         onClickBack = onClickBack,
@@ -113,7 +113,7 @@ fun MainSettingsScreen(
                 ) { NextScreenIcon() }
                 Preference(
                     name = stringResource(R.string.settings_screen_voice_dictation),
-                    description = osttShortSummary(osttStatus),
+                    description = dictationShortSummary(dictationStatus),
                     onClick = onClickVoiceDictation,
                     icon = R.drawable.sym_keyboard_voice_rounded
                 ) { NextScreenIcon() }
