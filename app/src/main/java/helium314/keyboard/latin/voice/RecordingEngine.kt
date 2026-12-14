@@ -54,8 +54,9 @@ class RecordingEngine(
     private val bluetoothAvailable: () -> Boolean,
     private val listener: Listener,
     private val clock: () -> Long = System::currentTimeMillis,
-    firstSoundTimeoutMs: Long = SourcePolicy.DEFAULT_FIRST_SOUND_TIMEOUT_MS,
+    private val firstSoundTimeoutMs: Long = SourcePolicy.DEFAULT_FIRST_SOUND_TIMEOUT_MS,
     silenceSeconds: Int = 5,
+    private val readChunkMs: Int = 25,
 ) {
     interface Listener {
         fun onStatus(status: EngineStatus)
@@ -108,12 +109,12 @@ class RecordingEngine(
             failure = t.message ?: t.javaClass.simpleName
             listener.onLog("recorder crashed: $failure")
         } finally {
-            closeSource()
             try {
                 if (discard) sink.abort() else sink.finish()
             } catch (t: Throwable) {
                 listener.onLog("finishing failed: ${t.message}")
             }
+            closeSource()
             listener.onFinished(sink.samplesWritten, failure)
         }
     }
@@ -155,7 +156,7 @@ class RecordingEngine(
     }
 
     private fun loop(): String? {
-        val buffer = ShortArray(sampleRate / 10)
+        val buffer = ShortArray((sampleRate * readChunkMs / 1000).coerceAtLeast(1))
         var empty = 0
         var lastPublish = 0L
         while (!stopRequested) {
@@ -184,7 +185,7 @@ class RecordingEngine(
                         ZeroRunDetector.Change.NONE -> {}
                     }
                     // words said while a Bluetooth input still delivers zeros are lost anyway
-                    if (zeros.soundSeen) sink.write(buffer, n)
+                    if (src.kind == Source.PHONE || zeros.soundSeen) sink.write(buffer, n)
                     if (now - lastPublish >= PUBLISH_MS) {
                         lastPublish = now
                         val amp = peak(buffer, n)

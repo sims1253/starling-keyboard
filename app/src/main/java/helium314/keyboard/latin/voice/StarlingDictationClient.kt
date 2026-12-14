@@ -94,12 +94,12 @@ internal class StarlingDictationClient(
     private val main = Handler(Looper.getMainLooper())
     private val control = Executors.newSingleThreadExecutor()
     private var bound = false
-    private var closed = false
+    @Volatile private var closed = false
     private var ready = false
     private var staged = false
     private var service: IDictationService? = null
-    private var sink: StarlingAudioSink? = null
-    private var writer: ParcelFileDescriptor? = null
+    @Volatile private var sink: StarlingAudioSink? = null
+    @Volatile private var writer: ParcelFileDescriptor? = null
     private var recognizer: SpeechRecognizer? = null
     private val timeout = Runnable { fail() }
 
@@ -127,14 +127,16 @@ internal class StarlingDictationClient(
         send {
             val required = Wire.CAP_STREAMING or if (ephemeral) Wire.CAP_EPHEMERAL else Wire.CAP_STAGING
             check(remote.protocolVersion == Wire.PROTOCOL_VERSION && remote.capabilities and required == required)
-            post {
-                val (read, write) = ParcelFileDescriptor.createPipe()
-                writer = write
-                sink = StarlingAudioSink(ParcelFileDescriptor.AutoCloseOutputStream(write)) { post { fail() } }
-                send {
-                    read.use { remote.start(id, it, if (ephemeral) "direct" else mode, ephemeral, callback) }
-                }
+            val (read, write) = ParcelFileDescriptor.createPipe()
+            if (closed) {
+                runCatching { read.close() }
+                runCatching { write.close() }
+                return@send
             }
+            val audioSink = StarlingAudioSink(ParcelFileDescriptor.AutoCloseOutputStream(write)) { post { fail() } }
+            writer = write
+            sink = audioSink
+            read.use { remote.start(id, it, if (ephemeral) "direct" else mode, ephemeral, callback) }
         }
     }
 
@@ -194,15 +196,15 @@ internal class StarlingDictationClient(
         main.removeCallbacks(timeout)
         sink?.abort()
         val remote = service
-        val pipe = writer
         val releaseDraft = staged
         control.execute {
+            sink?.abort()
             runCatching {
                 if (cancel) remote?.cancel(id)
                 else if (releaseDraft) remote?.finish(id)
             }
             // Also wake a writer blocked in write() if the remote stopped draining the pipe.
-            runCatching { pipe?.close() }
+            runCatching { writer?.close() }
             main.post { if (bound) runCatching { context.unbindService(this) } }
         }
         control.shutdown()
