@@ -128,7 +128,7 @@ internal class StarlingDictationClient(
             val required = Wire.CAP_STREAMING or if (ephemeral) Wire.CAP_EPHEMERAL else Wire.CAP_STAGING
             check(remote.protocolVersion == Wire.PROTOCOL_VERSION && remote.capabilities and required == required)
             post {
-                val (read, write) = ParcelFileDescriptor.createReliablePipe()
+                val (read, write) = ParcelFileDescriptor.createPipe()
                 writer = write
                 sink = StarlingAudioSink(ParcelFileDescriptor.AutoCloseOutputStream(write)) { post { fail() } }
                 send {

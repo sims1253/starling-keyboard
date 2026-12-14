@@ -73,6 +73,15 @@ internal class DictationEditor private constructor(
         }
     }
 
+    /** Leaves any live composing preview committed in the editor instead of deleting it. */
+    fun keepPreview() {
+        if (composing) {
+            connection.finishComposingText()
+            composing = false
+            committed = true
+        }
+    }
+
     fun commit(result: Transcript, now: Long): String? {
         if (committed || !current(now) || result.text.isBlank()) return null
         committed = true

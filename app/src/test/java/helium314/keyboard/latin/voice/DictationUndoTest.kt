@@ -287,4 +287,42 @@ class DictationUndoTest {
         assertFalse(suggestionStripView.isDictationActionVisible, "Starting a swipe must dismiss the dictation pill")
         assertNull(findPillTextView())
     }
+
+    @Test
+    fun stopRecordingHidesPanelImmediatelyAndAcceptsFinalResult() {
+        startField()
+        val listener = beginDictation()
+        val stateClass = DictationController::class.java.declaredClasses.first { it.simpleName == "State" }
+        val recordingState = stateClass.enumConstants!!.first { (it as Enum<*>).name == "RECORDING" }
+        property("state").set(dictation, recordingState)
+        val panel = VoiceInputView(latinIME, dictation)
+        property("panel").set(dictation, panel)
+
+        listener.partial("hallo welt", Wire.DELIVERY_COMPOSING)
+        assertEquals("Hallo welt", ShadowInputMethodService.composingText)
+
+        dictation.onMicTapped()
+        assertNull(property("panel").get(dictation), "Stopping a recording must immediately return to the typing keyboard")
+
+        listener.result(Transcript("Hallo Welt.", "direct", 0))
+        assertEquals("Hallo Welt.", ShadowInputMethodService.text)
+        assertTrue(suggestionStripView.isDictationActionVisible)
+    }
+
+    @Test
+    fun typingWhileFinalizingKeepsLivePreviewInsteadOfDeletingIt() {
+        startField()
+        val listener = beginDictation()
+        val stateClass = DictationController::class.java.declaredClasses.first { it.simpleName == "State" }
+        val recordingState = stateClass.enumConstants!!.first { (it as Enum<*>).name == "RECORDING" }
+        property("state").set(dictation, recordingState)
+
+        listener.partial("live preview", Wire.DELIVERY_COMPOSING)
+        assertEquals("Live preview", ShadowInputMethodService.composingText)
+
+        dictation.onMicTapped()
+        dictation.onOtherInput()
+        assertEquals("Live preview", ShadowInputMethodService.text)
+        assertEquals("", ShadowInputMethodService.composingText)
+    }
 }
