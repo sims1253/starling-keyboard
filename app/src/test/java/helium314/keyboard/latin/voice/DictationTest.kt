@@ -83,62 +83,6 @@ class DictationTest {
         assertTrue(!sink.finished)
     }
 
-    // ---- chunker: OSTT takes at most 60 s per request ----
-
-    private fun speech(seconds: Double, rate: Int = 16_000, amp: Short = 3000) = ShortArray((seconds * rate).toInt()) { if (it % 2 == 0) amp else (-amp).toShort() }
-    private fun silence(seconds: Double, rate: Int = 16_000) = ShortArray((seconds * rate).toInt())
-
-    @Test
-    fun `short dictation is one piece`() {
-        val pieces = mutableListOf<Pair<Int, Boolean>>()
-        val c = Chunker { pcm, last -> pieces += pcm.size to last }
-        val s = speech(12.0)
-        c.write(s, s.size)
-        c.finish()
-        assertEquals(listOf(12 * 16_000 to true), pieces)
-    }
-
-    @Test
-    fun `long dictation is cut at the pause, under 50 s each`() {
-        val pieces = mutableListOf<ShortArray>()
-        val lasts = mutableListOf<Boolean>()
-        val c = Chunker { pcm, last -> pieces += pcm; lasts += last }
-        // 40 s speech, 0.5 s pause, 40 s speech, 0.5 s pause, 20 s speech: written in 100 ms blocks like the engine
-        val all = speech(40.0) + silence(0.5) + speech(40.0) + silence(0.5) + speech(20.0)
-        var off = 0
-        while (off < all.size) {
-            val n = minOf(1600, all.size - off)
-            c.write(all.copyOfRange(off, off + n), n)
-            off += n
-        }
-        c.finish()
-        assertEquals(3, pieces.size)
-        assertEquals(listOf(false, false, true), lasts)
-        pieces.forEach { assertTrue(it.size <= 50 * 16_000, "piece of ${it.size / 16_000.0} s") }
-        // the first cut lands inside the first pause (40.0..40.5 s)
-        assertTrue(pieces[0].size in 40 * 16_000..(40.5 * 16_000).toInt(), "cut at ${pieces[0].size / 16_000.0} s")
-        assertEquals(all.size, pieces.sumOf { it.size })
-    }
-
-    @Test
-    fun `a very short tail is not sent but still ends the dictation`() {
-        val pieces = mutableListOf<Pair<Int, Boolean>>()
-        val c = Chunker { pcm, last -> pieces += pcm.size to last }
-        val s = speech(50.1)
-        c.write(s, s.size)
-        c.finish()
-        assertEquals(true, pieces.last().second)
-        assertTrue(pieces.dropLast(1).all { !it.second })
-    }
-
-    @Test
-    fun `nothing recorded still ends the dictation`() {
-        val pieces = mutableListOf<Pair<Int, Boolean>>()
-        val c = Chunker { pcm, last -> pieces += pcm.size to last }
-        c.finish()
-        assertEquals(listOf(0 to true), pieces)
-    }
-
     // ---- text joiner: Gboard-like spacing and capitals ----
 
     @Test

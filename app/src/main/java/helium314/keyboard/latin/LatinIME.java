@@ -524,8 +524,6 @@ public class LatinIME extends InputMethodService implements
         // the first swipe after an install or update may wait seconds for its dictionary: say so in the strip
         helium314.keyboard.latin.swipe.SwipeGestureDecoder.setPreparingListener(mSwipePreparingListener);
         mClipboardHistoryManager.onCreate();
-        // Droneboard: no recording of a dictation outlives the process that made it
-        mDictation.onCreate();
         mHandler.onCreate();
         mReceiver.register(this);
 
@@ -642,6 +640,7 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public void onDestroy() {
+        mDictation.onFinishInput();
         if (helium314.keyboard.latin.swipe.SwipeGestureDecoder.getPreparingListener() == mSwipePreparingListener)
             helium314.keyboard.latin.swipe.SwipeGestureDecoder.setPreparingListener(null);
         mClipboardHistoryManager.onDestroy();
@@ -686,8 +685,7 @@ public class LatinIME extends InputMethodService implements
         SubtypeSettings.INSTANCE.reloadSystemLocales(this);
         if (settingsValues.mDisplayOrientation != conf.orientation) {
             mHandler.startOrientationChanging();
-            // Droneboard: a dictation goes on while the phone is rotated
-            mDictation.onOrientationChange();
+            mDictation.onFinishInput();
             mInputLogic.onOrientationChange(mSettings.getCurrent());
         }
         if (settingsValues.mHasHardwareKeyboard != Settings.readHasHardwareKeyboard(conf)) {
@@ -748,29 +746,28 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public void onStartInput(final EditorInfo editorInfo, final boolean restarting) {
+        mDictation.onStartInput();
         mHandler.onStartInput(editorInfo, restarting);
     }
 
     @Override
     public void onStartInputView(final EditorInfo editorInfo, final boolean restarting) {
         mHandler.onStartInputView(editorInfo, restarting);
-        // Droneboard: a dictation that is still running shows its panel again. Called here and not in
-        // onStartInputViewInternal, which mHandler skips for the second start that follows a rotation.
-        mDictation.onStartInputView();
         mStatsUtilsManager.onStartInputView();
     }
 
     @Override
     public void onFinishInputView(final boolean finishingInput) {
         StatsUtils.onFinishInputView();
+        mDictation.onFinishInput();
         mHandler.onFinishInputView(finishingInput);
-        mDictation.onFinishInputView();
         mStatsUtilsManager.onFinishInputView();
         mGestureConsumer = GestureConsumer.NULL_GESTURE_CONSUMER;
     }
 
     @Override
     public void onFinishInput() {
+        mDictation.onFinishInput();
         mHandler.onFinishInput();
     }
 
@@ -811,7 +808,6 @@ public class LatinIME extends InputMethodService implements
     private void onStartInputInternal(EditorInfo editorInfo, boolean restarting) {
         super.onStartInput(editorInfo, restarting);
         if (!restarting) {
-            mDictation.onFinishInput();
             mPendingInlineSuggestionView = null;
             if (hasSuggestionStripView() && mSuggestionStripView.isInlineAutofillVisible()) {
                 mSuggestionStripView.clearInlineAutofill();
@@ -1049,7 +1045,6 @@ public class LatinIME extends InputMethodService implements
         if (hasSuggestionStripView()) mSuggestionStripView.showSwipeDictionaryPreparing(false);
         // Should do the following in onFinishInputInternal but until JB MR2 it's not called :(
         if (!keepOngoingGesture) {
-            mDictation.onFinishInput();
             mPendingInlineSuggestionView = null;
             if (hasSuggestionStripView() && mSuggestionStripView.isInlineAutofillVisible()) {
                 mSuggestionStripView.clearInlineAutofill();
@@ -1360,9 +1355,8 @@ public class LatinIME extends InputMethodService implements
     // completely replace #onCodeInput.
     public void onEvent(@NonNull final Event event) {
         if (KeyCode.VOICE_INPUT == event.getKeyCode()) {
-            // Droneboard: dictate in place through Offline Speech to Text; older Android switches IME
-            if (!mDictation.onMicKey())
-                mRichImm.switchToShortcutIme(this);
+            mDictation.onMicKey();
+            return;
         }
         // Droneboard: opt-in first backspace right after dictation takes back the whole dictated block
         if (mDictation.onKeyEvent(event.getKeyCode() == KeyCode.DELETE && !event.isKeyRepeat())) {
@@ -1373,6 +1367,12 @@ public class LatinIME extends InputMethodService implements
                 mInputLogic.onCodeInput(mSettings.getCurrent(), event, mKeyboardSwitcher.getKeyboardCapsMode(), mHandler);
         updateStateAfterInputTransaction(completeInputTransaction);
         mKeyboardSwitcher.onEvent(event, getCurrentAutoCapsState(), getCurrentRecapitalizeState());
+    }
+
+    public RichInputConnection beginDictation() {
+        mHandler.cancelUpdateSuggestionStrip();
+        mInputLogic.finishInput();
+        return mInputLogic.mConnection;
     }
 
     /** for DictationController */

@@ -10,7 +10,11 @@ import android.graphics.RectF
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.SystemClock
+import android.text.SpannableString
+import android.text.TextPaint
 import android.text.TextUtils
+import android.text.method.LinkMovementMethod
+import android.text.style.ClickableSpan
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -22,6 +26,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
+import dev.starling.mobile.dictation.DictationContract as Wire
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.common.ColorType
 import helium314.keyboard.latin.settings.Settings
@@ -40,29 +45,22 @@ class VoiceInputView(context: Context, private val actions: Actions) : FrameLayo
     interface Actions {
         fun onMicTapped()
         fun onCancelTapped()
-        fun onInstallTapped()
-        fun onHelpTapped()
-        fun onOpenOsttTapped()
+        fun onRecognizeTapped()
+        fun onEdit(operation: Int, offset: Int)
+        fun onInsert()
     }
 
     enum class Mode {
-        STARTING, WAITING_BLUETOOTH, LISTENING, TRANSCRIBING, ERROR,
-        /** Offline Speech to Text is not installed. */
-        MISSING_OSTT,
-        /** Installed, but its recognition service is off or too old. */
-        OSTT_UNAVAILABLE,
-        /** It needs a speech model or a permission: the user has to open it once. */
-        OSTT_NEEDS_SETUP;
+        STARTING, WAITING_BLUETOOTH, LISTENING, TRANSCRIBING, ERROR, INFO;
 
-        /** An explanation with buttons instead of the mic. */
-        val info get() = this == MISSING_OSTT || this == OSTT_UNAVAILABLE || this == OSTT_NEEDS_SETUP
+        val info get() = this == INFO
 
         /** Active states that warrant orb animation. */
         val animated get() = this == STARTING || this == WAITING_BLUETOOTH || this == LISTENING || this == TRANSCRIBING
     }
 
     /** What the buttons under the explanation or error do. */
-    enum class Button { INSTALL, OPEN_OSTT, HELP, RETRY }
+    enum class Button { RECOGNIZE, RETRY }
 
     private val colors = Settings.getValues().mColors
     private val accent = colors.get(ColorType.ACTION_KEY_BACKGROUND)
@@ -73,11 +71,12 @@ class VoiceInputView(context: Context, private val actions: Actions) : FrameLayo
     private val scrollView = ScrollView(context)
     private val orb = Orb(context)
     private val title = TextView(context)
+    private val transcript = TextView(context)
+    private val draftActions = LinearLayout(context)
+    private var selectedOffset = -1
     private val timer = TextView(context)
     private val detail = TextView(context)
     private val primary = TextView(context)
-    private val secondary = TextView(context)
-    private val buttons = LinearLayout(context)
     private val cancel = ImageButton(context)
 
     private var listeningStartElapsedMs = 0L
@@ -129,21 +128,6 @@ class VoiceInputView(context: Context, private val actions: Actions) : FrameLayo
             styleButton(this)
             background = GradientDrawable().apply { cornerRadius = dp(24).toFloat(); setColor(accent) }
         }
-        secondary.apply {
-            setTextColor(textColor)
-            styleButton(this)
-            background = GradientDrawable().apply {
-                cornerRadius = dp(24).toFloat()
-                setStroke(dp(1), ColorUtils.setAlphaComponent(textColor, 110))
-            }
-        }
-        buttons.apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            visibility = GONE
-            addView(primary, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { setMargins(dp(6), 0, dp(6), 0) })
-            addView(secondary, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { setMargins(dp(6), 0, dp(6), 0) })
-        }
         orb.setOnClickListener { actions.onMicTapped() }
         orb.contentDescription = context.getString(R.string.voice_stop)
 
@@ -151,6 +135,16 @@ class VoiceInputView(context: Context, private val actions: Actions) : FrameLayo
         column.addView(title, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
             setMargins(dp(52), dp(8), dp(52), dp(4))
         })
+        transcript.apply {
+            visibility = GONE
+            setTextColor(textColor)
+            setLinkTextColor(textColor)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+            setPadding(dp(20), dp(6), dp(20), dp(6))
+        }
+        draftActions.visibility = GONE
+        column.addView(draftActions, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        column.addView(transcript, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         column.addView(orb, LinearLayout.LayoutParams(dp(88), dp(88)))
         column.addView(timer, LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
             setMargins(dp(24), dp(2), dp(24), 0)
@@ -158,7 +152,7 @@ class VoiceInputView(context: Context, private val actions: Actions) : FrameLayo
         column.addView(detail, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
             setMargins(dp(24), dp(2), dp(24), dp(8))
         })
-        column.addView(buttons, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
+        column.addView(primary, LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
             setMargins(dp(18), dp(4), dp(18), dp(10))
         })
 
@@ -199,7 +193,7 @@ class VoiceInputView(context: Context, private val actions: Actions) : FrameLayo
     }
 
     /**
-     * [primaryButton] and [secondaryButton] show under the detail; in the [Mode.info] modes the
+     * [primaryButton] appears below the detail. In the [Mode.info] modes the
      * explanation and the buttons replace the mic.
      */
     fun show(
@@ -207,10 +201,11 @@ class VoiceInputView(context: Context, private val actions: Actions) : FrameLayo
         title: CharSequence,
         detail: CharSequence?,
         primaryButton: Button? = null,
-        secondaryButton: Button? = null,
         urgent: Boolean = false,
     ) {
         this.mode = mode
+        if (!mode.animated) preview("")
+        draftActions.visibility = GONE
         val desiredLiveRegion = if (mode == Mode.ERROR || urgent) {
             ACCESSIBILITY_LIVE_REGION_ASSERTIVE
         } else {
@@ -230,8 +225,6 @@ class VoiceInputView(context: Context, private val actions: Actions) : FrameLayo
         this.detail.visibility = if (detail.isNullOrEmpty()) GONE else VISIBLE
         this.detail.maxLines = if (mode.info || primaryButton != null) 4 else 2
         bind(primary, primaryButton)
-        bind(secondary, secondaryButton)
-        buttons.visibility = if (primaryButton != null || secondaryButton != null) VISIBLE else GONE
         orb.visibility = if (mode.info) GONE else VISIBLE
 
         when (mode) {
@@ -272,7 +265,6 @@ class VoiceInputView(context: Context, private val actions: Actions) : FrameLayo
         orb.setMode(mode)
     }
 
-    /** Keep elapsed timer synced with DictationController across orientation changes. */
     fun setListeningStart(elapsedRealtimeMs: Long) {
         listeningStartElapsedMs = elapsedRealtimeMs
         if (mode == Mode.LISTENING && elapsedRealtimeMs > 0L) {
@@ -291,19 +283,72 @@ class VoiceInputView(context: Context, private val actions: Actions) : FrameLayo
         view.visibility = if (button == null) GONE else VISIBLE
         if (button == null) return
         view.text = context.getString(when (button) {
-            Button.INSTALL -> R.string.voice_install_ostt
-            Button.OPEN_OSTT -> R.string.voice_open_ostt
-            Button.HELP -> R.string.voice_dictation_help
+            Button.RECOGNIZE -> R.string.voice_recognize
             Button.RETRY -> R.string.voice_try_again
         })
         view.setOnClickListener {
             when (button) {
-                Button.INSTALL -> actions.onInstallTapped()
-                Button.OPEN_OSTT -> actions.onOpenOsttTapped()
-                Button.HELP -> actions.onHelpTapped()
+                Button.RECOGNIZE -> actions.onRecognizeTapped()
                 Button.RETRY -> actions.onMicTapped()
             }
         }
+    }
+
+    fun preview(text: CharSequence) {
+        transcript.text = text
+        transcript.visibility = if (text.isEmpty()) GONE else VISIBLE
+        transcript.maxLines = 1
+        transcript.ellipsize = TextUtils.TruncateAt.START
+    }
+
+    fun showDraft(text: String, raw: Boolean) {
+        show(Mode.INFO, context.getString(R.string.voice_draft), null)
+        transcript.maxLines = Int.MAX_VALUE
+        transcript.ellipsize = null
+        transcript.visibility = VISIBLE
+        transcript.movementMethod = LinkMovementMethod.getInstance()
+        if (selectedOffset !in text.indices) selectedOffset = -1
+        val words = SpannableString(text)
+        for (match in Regex("\\S+").findAll(text)) {
+            val offset = match.range.first
+            words.setSpan(object : ClickableSpan() {
+                override fun updateDrawState(ds: TextPaint) {
+                    ds.isUnderlineText = offset == selectedOffset
+                    ds.isFakeBoldText = offset == selectedOffset
+                }
+
+                override fun onClick(widget: View) {
+                    selectedOffset = offset
+                    actions.onEdit(Wire.OP_SELECT_WORD, offset)
+                }
+            }, offset, match.range.last + 1, 0)
+        }
+        transcript.text = words
+        draftActions.removeAllViews()
+        draftActions.visibility = VISIBLE
+        fun button(label: Int, enabled: Boolean = true, click: () -> Unit) {
+            val view = TextView(context).apply {
+                styleButton(this)
+                setPadding(dp(3), dp(4), dp(3), dp(4))
+                setTextColor(textColor)
+                setText(label)
+                isEnabled = enabled
+                alpha = if (enabled) 1f else 0.5f
+                setOnClickListener { click() }
+            }
+            draftActions.addView(view, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        }
+        button(R.string.voice_insert, text.isNotBlank()) { actions.onInsert() }
+        button(if (raw) R.string.voice_processed else R.string.voice_raw) {
+            selectedOffset = -1
+            actions.onEdit(Wire.OP_TOGGLE_RAW, 0)
+        }
+        button(R.string.voice_undo_delete_dictation) { actions.onEdit(Wire.OP_UNDO_DECISION, 0) }
+        button(R.string.voice_delete_word, selectedOffset >= 0) {
+            actions.onEdit(Wire.OP_DELETE_WORD, selectedOffset)
+            selectedOffset = -1
+        }
+        button(android.R.string.cancel) { actions.onCancelTapped() }
     }
 
     private fun styleButton(view: TextView) {

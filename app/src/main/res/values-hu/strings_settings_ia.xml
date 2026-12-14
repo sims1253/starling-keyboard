@@ -40,11 +40,11 @@
     <string name="clear_learned_words_confirm_action">Törlés</string>
     <string name="clear_learned_words_done">Tanult szavak törölve</string>
     <string name="smart_predictions_title">Okos, eszközön futó javaslatok</string>
-    <string name="smart_predictions_summary">A Droneboard offline nyelvi modelljének használata pontosabb szó- és csúsztatási javaslatokhoz a támogatott nyelveken</string>
+    <string name="smart_predictions_summary">A Starling Keyboard offline nyelvi modelljének használata pontosabb szó- és csúsztatási javaslatokhoz a támogatott nyelveken</string>
     <string name="dictionaries_summary">Beépített és saját szólisták</string>
     <string name="personal_dictionary_weight_label">Súly: %1$d</string>
     <string name="personal_dictionary_empty_title">Még nincsenek szavak</string>
-    <string name="personal_dictionary_empty_summary">Adj hozzá neveket, szlenget vagy szakkifejezéseket, hogy a Droneboard javasolja őket, vagy importálj listát fájlból.</string>
+    <string name="personal_dictionary_empty_summary">Adj hozzá neveket, szlenget vagy szakkifejezéseket, hogy a Starling Keyboard javasolja őket, vagy importálj listát fájlból.</string>
 
     <!-- Glide typing privacy confirmation -->
     <string name="typing_swipes_privacy_title">Csúsztatások helyi rögzítése?</string>
@@ -53,12 +53,11 @@
 
     <!-- Voice dictation status -->
     <string name="dictation_status_ready_title">Kész az offline diktálásra</string>
-    <string name="dictation_status_ready_summary">Az Offline Speech to Text telepítve van és aktív ezen az eszközön.</string>
-    <string name="dictation_status_ready_short">Offline Speech to Text kész</string>
-    <string name="dictation_status_missing_short">Offline Speech to Text telepítése</string>
-    <string name="dictation_status_unavailable_short">Offline Speech to Text figyelmet igényel</string>
+    <string name="dictation_status_ready_summary">A Starling Mobile telepítve van és aktív ezen az eszközön.</string>
+    <string name="dictation_status_ready_short">Starling Mobile kész</string>
+    <string name="dictation_status_missing_short">Starling Mobile telepítése</string>
+    <string name="dictation_status_unavailable_short">Starling Mobile figyelmet igényel</string>
     <string name="dictation_status_unsupported_short">Android 13 vagy újabb szükséges</string>
-    <string name="dictation_status_unsupported_detail">A beépített offline diktálás az Android 13 hangátadási felületét használja, és ezen az Android-verzión nem érhető el.</string>
 
     <!-- Setup wizard -->
     <string name="setup_wizard_step_progress">%1$d / %2$d. lépés</string>
@@ -72,8 +71,8 @@
     <string name="setup_step3_also_enabled">Szintén bekapcsolva: %s</string>
     <string name="setup_step3_keep_one_language">Legalább egy nyelvnek bekapcsolva kell maradnia.</string>
     <string name="setup_step3_autocorrect_title">Automatikus javítás</string>
-    <string name="setup_step3_autocorrect_summary">A Droneboard alapértelmezetten kikapcsolva hagyja az automatikus javítást, így nem írja át észrevétlenül a szavaidat. A javaslatok továbbra is megjelennek a billentyűzet felett.</string>
-    <string name="setup_step4_try_title">Próbáld ki a Droneboardot</string>
+    <string name="setup_step3_autocorrect_summary">A Starling Keyboard alapértelmezetten kikapcsolva hagyja az automatikus javítást, így nem írja át észrevétlenül a szavaidat. A javaslatok továbbra is megjelennek a billentyűzet felett.</string>
+    <string name="setup_step4_try_title">Próbáld ki a Starling Keyboardot</string>
     <string name="setup_step4_try_subtitle">Gépelj vagy csúsztass lent, és próbáld ki az új billentyűzetet azonnal.</string>
     <string name="setup_step4_try_placeholder">Írj vagy csúsztass ide pár szót…</string>
     <string name="setup_step4_tips_title">Hasznos trükkök</string>

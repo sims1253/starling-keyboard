@@ -14,6 +14,7 @@ import helium314.keyboard.latin.suggestions.SuggestionResults
 import helium314.keyboard.latin.lm.NeuralLanguageModel
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.settings.SettingsValuesForSuggestion
 import helium314.keyboard.latin.utils.DirectBoot
 import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.utils.SubtypeSettings
@@ -137,6 +138,7 @@ object SwipeGestureDecoder {
     var userWordsProvider: ((Int) -> Map<String, Int>)? = null
     @Volatile
     private var userWordsLoadedAt = 0L
+    private var privateLayout = false
     /** until this time the user's words are reloaded often, see [invalidateUserWords] */
     @Volatile
     private var userWordsChangedUntil = 0L
@@ -398,7 +400,7 @@ object SwipeGestureDecoder {
             try {
                 val words = provider(USER_WORDS_MAX).entries.filter { it.key.length > 1 && it.value > 0 }
                 synchronized(this) {
-                    if (session == 0L) return@synchronized
+                    if (session == 0L || privateLayout) return@synchronized
                     FutoSwipe.nativeSetUserWords(session, words.map { it.key }.toTypedArray(),
                         words.map { it.value }.toIntArray(), USER_PARAMS)
                     layoutSignature = null
@@ -537,7 +539,7 @@ object SwipeGestureDecoder {
         val wanted = swipeLocales(context, keyboard, secondary)
         if (wanted.isEmpty()) return false
         wanted.forEach { requestLoad(context, it.engineKey) }
-        maybeRefreshUserWords()
+        if (!privateLayout) maybeRefreshUserWords()
         val deadline = System.currentTimeMillis() + waitMs
         // the final decode waits for a dictionary that is still being prepared (after an install or update this
         // can take seconds): the IME says so in the suggestion strip meanwhile
@@ -610,12 +612,21 @@ object SwipeGestureDecoder {
     @Synchronized
     fun getSuggestions(
         pointers: InputPointers, ngramContext: NgramContext, keyboard: Keyboard,
-        secondaryLocales: List<Locale>, isFinal: Boolean
+        secondaryLocales: List<Locale>, isFinal: Boolean, settings: SettingsValuesForSuggestion
     ): SuggestionResults? {
         val context = appContext ?: return null
         if (!DirectBoot.isUnlocked(context) || !FutoSwipe.isAvailable || !keyboard.mId.element.isAlphabet) return null
         try {
-            if (!ensureSession(context) || !updateLayout(context, keyboard, secondaryLocales, if (isFinal) FINAL_WAIT_MS else 0L))
+            if (!ensureSession(context)) return null
+            val privateField = settings.mPrivateField || Settings.getValues()?.mIncognitoModeEnabled != false
+            if (privateField && !privateLayout) {
+                // User words stay in the native decoder across layouts until explicitly cleared.
+                FutoSwipe.nativeSetUserWords(session, null, null, USER_PARAMS)
+                userWordsLoadedAt = 0L
+                layoutSignature = null
+            }
+            privateLayout = privateField
+            if (!updateLayout(context, keyboard, secondaryLocales, if (isFinal) FINAL_WAIT_MS else 0L))
                 return null
         } catch (e: Throwable) {
             Log.w(TAG, "could not set up swipe decoder", e)
@@ -660,7 +671,7 @@ object SwipeGestureDecoder {
             )
         }
         lastMillis = FutoSwipe.nativeLastMillis(session)
-        val packageName = runCatching { keyboard.mId.editorInfo.packageName }.getOrNull()?.takeIf { it.isNotEmpty() }
+        val packageName = settings.mAppLanguageKey?.takeIf { it.isNotEmpty() && !privateLayout }
         var finalWords = words
         var finalScores = scores
         var finalDicts = dicts
@@ -714,7 +725,7 @@ object SwipeGestureDecoder {
                 finalWords.indices.map { activeLanguages.getOrElse(finalDicts[it]) { "" } }, lastMillis
             )
         }
-        if (BuildConfig.DEBUG) {
+        if (BuildConfig.DEBUG && !privateLayout) {
             Log.d(TAG, "swipe ${if (isFinal) "final" else "preview"} ${lastMillis}ms (neural ${FutoSwipe.nativeLastNeuralMillis(session)}ms," +
                 " ${tokens.size} tokens${if (bos) " +bos" else ""}) prev=$previous -> ${finalWords.take(4)}")
             if (isFinal) Log.d(TAG, "points n=$n first=(${x[0]},${y[0]}) last=(${x[n - 1]},${y[n - 1]}) dur=${t[n - 1]}ms")

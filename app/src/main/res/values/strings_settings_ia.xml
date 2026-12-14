@@ -40,11 +40,11 @@
     <string name="clear_learned_words_confirm_action">Clear</string>
     <string name="clear_learned_words_done">Learned words cleared</string>
     <string name="smart_predictions_title">Smart on-device predictions</string>
-    <string name="smart_predictions_summary">Use Droneboard\'s offline language model for better word and swipe predictions in supported languages</string>
+    <string name="smart_predictions_summary">Use Starling Keyboard\'s offline language model for better word and swipe predictions in supported languages</string>
     <string name="dictionaries_summary">Built-in and custom word lists</string>
     <string name="personal_dictionary_weight_label">Weight %1$d</string>
     <string name="personal_dictionary_empty_title">No words yet</string>
-    <string name="personal_dictionary_empty_summary">Add names, slang, or technical terms so Droneboard suggests them, or import a word list from a file.</string>
+    <string name="personal_dictionary_empty_summary">Add names, slang, or technical terms so Starling Keyboard suggests them, or import a word list from a file.</string>
 
     <!-- Glide typing privacy confirmation -->
     <string name="typing_swipes_privacy_title">Record swipes locally?</string>
@@ -53,12 +53,11 @@
 
     <!-- Voice dictation status -->
     <string name="dictation_status_ready_title">Ready for offline dictation</string>
-    <string name="dictation_status_ready_summary">Offline Speech to Text is installed and active on this device.</string>
-    <string name="dictation_status_ready_short">Offline Speech to Text ready</string>
-    <string name="dictation_status_missing_short">Install Offline Speech to Text</string>
-    <string name="dictation_status_unavailable_short">Offline Speech to Text needs attention</string>
+    <string name="dictation_status_ready_summary">Starling Mobile is installed and active on this device.</string>
+    <string name="dictation_status_ready_short">Starling Mobile ready</string>
+    <string name="dictation_status_missing_short">Install Starling Mobile</string>
+    <string name="dictation_status_unavailable_short">Starling Mobile needs attention</string>
     <string name="dictation_status_unsupported_short">Requires Android 13 or newer</string>
-    <string name="dictation_status_unsupported_detail">Built-in offline dictation uses Android 13\'s caller-audio speech API and is not available on this Android version.</string>
 
     <!-- Setup wizard -->
     <string name="setup_wizard_step_progress">Step %1$d of %2$d</string>
@@ -72,8 +71,8 @@
     <string name="setup_step3_also_enabled">Also on: %s</string>
     <string name="setup_step3_keep_one_language">Keep at least one language on.</string>
     <string name="setup_step3_autocorrect_title">Auto-correction</string>
-    <string name="setup_step3_autocorrect_summary">Droneboard leaves auto-correction off by default so words aren\'t silently rewritten. Suggestions still appear above the keyboard.</string>
-    <string name="setup_step4_try_title">Try Droneboard</string>
+    <string name="setup_step3_autocorrect_summary">Starling Keyboard leaves auto-correction off by default so words aren\'t silently rewritten. Suggestions still appear above the keyboard.</string>
+    <string name="setup_step4_try_title">Try Starling Keyboard</string>
     <string name="setup_step4_try_subtitle">Tap or swipe below to try your new keyboard right away.</string>
     <string name="setup_step4_try_placeholder">Type or swipe a few words here…</string>
     <string name="setup_step4_tips_title">Handy shortcuts</string>

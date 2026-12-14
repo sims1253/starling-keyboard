@@ -1,10 +1,8 @@
 <p align="center"><img src="art/droneboard-icon-512.png" width="128" alt="Droneboard icon"></p>
 
-# Droneboard
+# Starling Keyboard
 
-Droneboard is an open-source Android keyboard that works entirely offline and feels like Gboard. It has no `INTERNET` permission. It types in two languages at once, swipes with an open swipe engine, and turns speech into text without switching keyboards.
-
-The name comes from drone ambient music. A swipe across the keys feels like someone sliding their hand along a synth keyboard and letting the note hang.
+Starling Keyboard is a GPL-3.0-only fork of [Droneboard 1.0.2](https://github.com/jooray/droneboard). It starts with a German QWERTZ layout and English (US) suggestions on the same keyboard. You can change both languages in settings. The keyboard has no `INTERNET` permission.
 
 ## Languages
 
@@ -17,9 +15,9 @@ Czech, Slovak, English, German, Spanish, Dutch and Hungarian, plus Slovak and Cz
   - the previous word re-ranks the candidates;
   - swiping over a key with an accent (ñ, ü) counts as its base letter;
   - a live preview runs while you swipe.
-- **One-tap dictation** with a microphone at the right end of the suggestion strip. The keyboard records the audio itself and hands it to [Offline Speech to Text](https://zapstore.dev/apps/app.offlinespeechtotext) for transcription on the phone.
-  - It records from Bluetooth headsets, including LE Audio and hearing aids, and falls back to the phone mic if the headset stays silent.
-  - Long dictation is split into pieces, so you can keep talking past OSTT's 60-second limit.
+- **Starling dictation** on Android 13 and later. Tap the pinned microphone to start and tap again to stop. In Voice dictation settings, choose Direct for immediate insertion, Draft or Message to review the text, or use the Starling Mobile default.
+  - The keyboard streams 16 kHz mono PCM16 to a signature-matched Starling Mobile service. Bluetooth headsets, LE Audio and hearing aids are supported. If the headset stays silent, recording switches to the phone.
+  - Tap a word in a draft to select it. You can delete it, undo a decision, switch between raw and edited text, insert the draft or cancel. Leaving the editor or rotating the phone cancels the session.
 - **The Gboard look and defaults:**
   - Material You colors, rounded keys, pill-shaped enter and `?123` keys;
   - Gboard's order of long-press characters;
@@ -53,22 +51,27 @@ These numbers come from the offline gesture set "sink-or-swipe" (1,872 Czech ges
 
 ## Install
 
-Install Droneboard from [Zapstore](https://zapstore.dev/apps/today.cypherpunk.droneboard) (preferred), or take the APK from [GitHub releases](https://github.com/jooray/droneboard/releases/latest), or track those releases with Obtainium. Dictation needs [Offline Speech to Text](https://zapstore.dev/apps/app.offlinespeechtotext) installed next to it.
+Install the keyboard APK, enable Starling Keyboard in Android keyboard settings, then select it as your input method. For full dictation support, install Starling Mobile signed with the same certificate. When the signatures differ, the keyboard offers a one-time choice to use Starling Mobile’s standard speech recognizer in non-private fields.
 
 ## Building
 
 ```sh
-export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"   # or any JDK 17+
-./gradlew assembleDebug
+# Use JDK 21 for the Android 36 Robolectric tests.
+./gradlew :app:assembleDebugNoMinify --no-daemon
+./gradlew :app:testDebugUnitTest --no-daemon --tests 'helium314.keyboard.latin.voice.*'
 ```
 
-You need the Android SDK and NDK 28. The native swipe library is prebuilt in `app/src/main/jniLibs`. Rebuild it with `tools/build-swipe-lib.sh`. The APK ships the ARM libraries only; for an emulator add `x86_64` to `abiFilters` in `app/build.gradle.kts`. A release is prepared with `tools/release.sh`. The Droneboard dictionaries (Slovak, Czech, English, German, Spanish, Dutch, Hungarian) are rebuilt from open data with the scripts in `tools/dicts`.
+Install Android SDK 37 and NDK 28.2.13676358. Release signing reads `signing.properties` via `APP_SIGNING_PROPERTIES` or `~/.apk-signing-keystore/signing.properties`. Environment overrides are `STARLING_ANDROID_KEYSTORE`, `STARLING_ANDROID_KEYSTORE_PASSWORD`, `STARLING_ANDROID_KEY_ALIAS` and `STARLING_ANDROID_KEY_PASSWORD`.
+
+The native swipe library is prebuilt in `app/src/main/jniLibs`. Rebuild it with `tools/build-swipe-lib.sh`. The APK ships the ARM libraries only; for an emulator add `x86_64` to `abiFilters` in `app/build.gradle.kts`. The Droneboard dictionaries (Slovak, Czech, English, German, Spanish, Dutch, Hungarian) are rebuilt from open data with the scripts in `tools/dicts`.
 
 ## Privacy
 
 - No `INTERNET` permission, no analytics, no crash reporting.
 - The keyboard downloads nothing. Extra dictionaries are imported from a file, see [docs/dictionaries.md](docs/dictionaries.md).
-- Dictation audio goes to Offline Speech to Text on the same phone and nowhere else.
+- The keyboard writes no dictation recordings to disk and never copies dictated text to the clipboard. It never uses the system default recognizer.
+- Password fields disable the microphone. Incognito fields and apps requesting no personalized learning use only ephemeral, verbatim Starling IPC without dictation previews, surrounding text or draft storage.
+- Clipboard history and gesture recording are off by default.
 - Contacts in suggestions are optional and off by default.
 
 ## Contributing
@@ -85,4 +88,4 @@ Droneboard is built with AI assistance, and AI-assisted contributions are welcom
 
 ## License
 
-GPL-3.0, see [LICENSE](LICENSE). Some files are under Apache-2.0 or CC-BY-SA-4.0, as their headers say (`LICENSE-Apache-2.0`, `LICENSE-CC-BY-SA-4.0`). Third-party model weights keep their own licenses.
+GPL-3.0-only, see [LICENSE](LICENSE). Some files are under Apache-2.0 or CC-BY-SA-4.0, as their headers say (`LICENSE-Apache-2.0`, `LICENSE-CC-BY-SA-4.0`). The Starling v1 AIDL and wire constants are vendored under MIT. Third-party model weights keep their own licenses.

@@ -12,12 +12,15 @@ object TextJoiner {
     private const val OPENERS = "([{\"'„“‚‘¿¡/"
     private const val SENTENCE_ENDS = ".!?…"
 
-    fun join(before: CharSequence, phrase: String): String {
-        var text = phrase.trim().replace(Regex("\\s+"), " ")
+    enum class Boundary { SENTENCE_CASE, PRESERVE_CASE }
+
+    fun join(before: CharSequence, phrase: String, boundary: Boundary = Boundary.SENTENCE_CASE): String {
+        var text = phrase.trim()
         if (text.isEmpty()) return ""
         val trimmedBefore = before.trimEnd()
         val sentenceStart = trimmedBefore.isEmpty() || trimmedBefore.last() in SENTENCE_ENDS || before.endsWith("\n")
-        text = if (sentenceStart) capitalize(text) else decapitalize(text)
+        if (sentenceStart) text = capitalize(text)
+        else if (boundary != Boundary.PRESERVE_CASE) text = decapitalize(text)
         val last = before.lastOrNull()
         val needsSpace = last != null && !last.isWhitespace() && last !in OPENERS && text.first() !in NO_SPACE_BEFORE
         return if (needsSpace) " $text" else text

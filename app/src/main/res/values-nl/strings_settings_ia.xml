@@ -40,11 +40,11 @@
     <string name="clear_learned_words_confirm_action">Wissen</string>
     <string name="clear_learned_words_done">Geleerde woorden gewist</string>
     <string name="smart_predictions_title">Slimme voorspellingen op het apparaat</string>
-    <string name="smart_predictions_summary">Gebruik het offline taalmodel van Droneboard voor betere woord- en veegvoorspellingen in ondersteunde talen</string>
+    <string name="smart_predictions_summary">Gebruik het offline taalmodel van Starling Keyboard voor betere woord- en veegvoorspellingen in ondersteunde talen</string>
     <string name="dictionaries_summary">Ingebouwde en eigen woordenlijsten</string>
     <string name="personal_dictionary_weight_label">Gewicht %1$d</string>
     <string name="personal_dictionary_empty_title">Nog geen woorden</string>
-    <string name="personal_dictionary_empty_summary">Voeg namen, vakjargon of eigen termen toe zodat Droneboard ze voorstelt, of importeer een lijst uit een bestand.</string>
+    <string name="personal_dictionary_empty_summary">Voeg namen, vakjargon of eigen termen toe zodat Starling Keyboard ze voorstelt, of importeer een lijst uit een bestand.</string>
 
     <!-- Glide typing privacy confirmation -->
     <string name="typing_swipes_privacy_title">Veegbewegingen lokaal opnemen?</string>
@@ -53,12 +53,11 @@
 
     <!-- Voice dictation status -->
     <string name="dictation_status_ready_title">Klaar voor offline dicteren</string>
-    <string name="dictation_status_ready_summary">Offline Speech to Text is geïnstalleerd en actief op dit apparaat.</string>
-    <string name="dictation_status_ready_short">Offline Speech to Text gereed</string>
-    <string name="dictation_status_missing_short">Offline Speech to Text installeren</string>
-    <string name="dictation_status_unavailable_short">Offline Speech to Text vereist aandacht</string>
+    <string name="dictation_status_ready_summary">Starling Mobile is geïnstalleerd en actief op dit apparaat.</string>
+    <string name="dictation_status_ready_short">Starling Mobile gereed</string>
+    <string name="dictation_status_missing_short">Starling Mobile installeren</string>
+    <string name="dictation_status_unavailable_short">Starling Mobile vereist aandacht</string>
     <string name="dictation_status_unsupported_short">Vereist Android 13 of nieuwer</string>
-    <string name="dictation_status_unsupported_detail">Ingebouwd offline dicteren gebruikt de audio-API van Android 13 en is niet beschikbaar op deze Android-versie.</string>
 
     <!-- Setup wizard -->
     <string name="setup_wizard_step_progress">Stap %1$d van %2$d</string>
@@ -72,8 +71,8 @@
     <string name="setup_step3_also_enabled">Ook aan: %s</string>
     <string name="setup_step3_keep_one_language">Laat minstens één taal aan staan.</string>
     <string name="setup_step3_autocorrect_title">Autocorrectie</string>
-    <string name="setup_step3_autocorrect_summary">Droneboard laat autocorrectie standaard uit zodat woorden niet ongemerkt worden herschreven. Suggesties blijven boven het toetsenbord staan.</string>
-    <string name="setup_step4_try_title">Probeer Droneboard</string>
+    <string name="setup_step3_autocorrect_summary">Starling Keyboard laat autocorrectie standaard uit zodat woorden niet ongemerkt worden herschreven. Suggesties blijven boven het toetsenbord staan.</string>
+    <string name="setup_step4_try_title">Probeer Starling Keyboard</string>
     <string name="setup_step4_try_subtitle">Tik of veeg hieronder om je nieuwe toetsenbord meteen te testen.</string>
     <string name="setup_step4_try_placeholder">Typ of veeg hier een paar woorden…</string>
     <string name="setup_step4_tips_title">Handige sneltoetsen</string>

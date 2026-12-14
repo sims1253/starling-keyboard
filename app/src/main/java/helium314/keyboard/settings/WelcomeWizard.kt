@@ -87,8 +87,8 @@ import helium314.keyboard.latin.utils.getActivity
 import helium314.keyboard.latin.utils.locale
 import helium314.keyboard.latin.utils.prefs
 import helium314.keyboard.latin.utils.previewDark
-import helium314.keyboard.settings.screens.OsttStatusCard
-import helium314.keyboard.settings.screens.checkOsttStatus
+import helium314.keyboard.settings.screens.DictationStatusCard
+import helium314.keyboard.settings.screens.checkDictationStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -457,9 +457,9 @@ private fun Step3LanguagesAndTyping(
     var autocorrect by remember(prefVersion) {
         mutableStateOf(prefs.getBoolean(KeyboardSettings.PREF_AUTO_CORRECTION, Defaults.PREF_AUTO_CORRECTION))
     }
-    var osttStatus by remember { mutableStateOf(checkOsttStatus(ctx)) }
+    var dictationStatus by remember { mutableStateOf(checkDictationStatus(ctx)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        osttStatus = checkOsttStatus(ctx)
+        dictationStatus = checkDictationStatus(ctx)
         autocorrect = prefs.getBoolean(KeyboardSettings.PREF_AUTO_CORRECTION, Defaults.PREF_AUTO_CORRECTION)
     }
 
@@ -634,8 +634,8 @@ private fun Step3LanguagesAndTyping(
             }
         }
 
-        // Optional Offline Dictation (OSTT) live status card
-        OsttStatusCard(status = osttStatus)
+        // Starling Mobile dictation live status card
+        DictationStatusCard(status = dictationStatus)
 
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),

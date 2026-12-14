@@ -134,6 +134,10 @@ class ShadowInputMethodService {
         var composingEnd = -1
         var currentInputType = InputType.TYPE_CLASS_TEXT
         var currentPackageName: String? = null
+        var imeOptions = 0
+        var editorAction: Int? = null
+        var rejectCommit = false
+        var surroundingReads = 0
 
         // convenience for access
         val textBeforeCursor get() = text.substring(0, selectionStart)
@@ -154,6 +158,10 @@ class ShadowInputMethodService {
             composingEnd = -1
             currentInputType = InputType.TYPE_CLASS_TEXT
             currentPackageName = null
+            imeOptions = 0
+            editorAction = null
+            rejectCommit = false
+            surroundingReads = 0
         }
     }
 
@@ -161,7 +169,7 @@ class ShadowInputMethodService {
     fun getCurrentInputEditorInfo() = EditorInfo().apply {
         inputType = currentInputType
         packageName = currentPackageName
-        // anything else?
+        imeOptions = ShadowInputMethodService.imeOptions
     }
     @Implementation
     fun getCurrentInputConnection() = ic
@@ -172,7 +180,10 @@ class ShadowInputMethodService {
     private val ic = object : InputConnection {
         // pretty clear (though this may be slow depending on the editor)
         // bad return value here is likely the cause for that weird bug improved/fixed by fixIncorrectLength
-        override fun getTextBeforeCursor(p0: Int, p1: Int): CharSequence = textBeforeCursor.take(p0)
+        override fun getTextBeforeCursor(p0: Int, p1: Int): CharSequence {
+            surroundingReads++
+            return textBeforeCursor.take(p0)
+        }
         // pretty clear (though this may be slow depending on the editor)
         override fun getTextAfterCursor(p0: Int, p1: Int): CharSequence = textAfterCursor.take(p0)
         // pretty clear
@@ -222,6 +233,7 @@ class ShadowInputMethodService {
         }
         // as per documentation: "This behaves like calling setComposingText(text, newCursorPosition) then finishComposingText()"
         override fun commitText(p0: CharSequence, p1: Int): Boolean {
+            if (rejectCommit) return false
             setComposingText(p0, p1)
             finishComposingText()
             return true // whether we added the text
@@ -320,7 +332,10 @@ class ShadowInputMethodService {
         override fun getCursorCapsMode(p0: Int): Int = TODO("Not yet implemented")
         override fun deleteSurroundingTextInCodePoints(p0: Int, p1: Int): Boolean = TODO("Not yet implemented")
         override fun commitCompletion(p0: CompletionInfo?): Boolean = TODO("Not yet implemented")
-        override fun performEditorAction(p0: Int): Boolean = TODO("Not yet implemented")
+        override fun performEditorAction(p0: Int): Boolean {
+            editorAction = p0
+            return true
+        }
         override fun performContextMenuAction(p0: Int): Boolean = TODO("Not yet implemented")
         override fun clearMetaKeyStates(p0: Int): Boolean = TODO("Not yet implemented")
         override fun reportFullscreenMode(p0: Boolean): Boolean = TODO("Not yet implemented")

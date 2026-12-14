@@ -6,7 +6,6 @@
 
 package helium314.keyboard.latin;
 
-import android.os.Build;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.view.inputmethod.EditorInfo;
@@ -54,6 +53,8 @@ public final class InputAttributes {
     public InputAttributes(final EditorInfo editorInfo, final boolean isFullscreenMode,
             final String packageNameForPrivateImeOptions) {
         mEditorInfo = editorInfo;
+        mNoLearning = editorInfo != null
+                && (editorInfo.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0;
         mPackageNameForPrivateImeOptions = packageNameForPrivateImeOptions;
         mTargetApplicationPackageName = null != editorInfo ? editorInfo.packageName : null;
         mInputType = AppWorkarounds.INSTANCE.adjustInputType(null != editorInfo ? editorInfo.inputType : 0, mTargetApplicationPackageName);
@@ -83,7 +84,6 @@ public final class InputAttributes {
             mShouldShowVoiceInputKey = false;
             mDisableGestureFloatingPreviewText = false;
             mIsGeneralTextInput = false;
-            mNoLearning = false;
             return;
         }
 
@@ -131,12 +131,6 @@ public final class InputAttributes {
                 && InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD != variation
                 && InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS != variation
                 && InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD != variation;
-
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-            mNoLearning = (editorInfo.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0;
-        else
-            mNoLearning = false;
     }
 
     /** the field's IME options as the app set them, 0 without a field */
@@ -157,6 +151,8 @@ public final class InputAttributes {
         if (editorInfo == null || mEditorInfo == null) return false;
         final int adjustedInputType = AppWorkarounds.INSTANCE.adjustInputType(editorInfo.inputType, editorInfo.packageName);
         return adjustedInputType == mInputType
+                && mNoLearning == ((editorInfo.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0)
+                && TextUtils.equals(mTargetApplicationPackageName, editorInfo.packageName)
                 && (mEditorInfo.imeOptions & EditorInfo.IME_FLAG_FORCE_ASCII) == (editorInfo.imeOptions & EditorInfo.IME_FLAG_FORCE_ASCII);
     }
 
@@ -168,6 +164,7 @@ public final class InputAttributes {
     public boolean isSameAppTextFieldForOngoingGesture(@Nullable final EditorInfo editorInfo) {
         if (editorInfo == null || mEditorInfo == null) return false;
         if (!TextUtils.equals(mTargetApplicationPackageName, editorInfo.packageName)) return false;
+        if (mNoLearning != ((editorInfo.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0)) return false;
         if (mIsPasswordField || (mInputType & InputType.TYPE_MASK_CLASS) != InputType.TYPE_CLASS_TEXT) return false;
         final int adjustedInputType = AppWorkarounds.INSTANCE.adjustInputType(editorInfo.inputType, editorInfo.packageName);
         if ((adjustedInputType & InputType.TYPE_MASK_CLASS) != InputType.TYPE_CLASS_TEXT) return false;

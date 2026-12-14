@@ -300,6 +300,19 @@ public final class RichInputConnection implements PrivateCommandPerformer {
         }
     }
 
+    /** Update our cursor cache only after the captured editor accepts the replacement.
+     * Dictation must not trigger suggestion checks or surrounding-text probes in private fields. */
+    public boolean replaceDictation(InputConnection editor, String text, boolean composing) {
+        if (editor != mParent.getCurrentInputConnection()) return false;
+        if (!(composing ? editor.setComposingText(text, 1) : editor.commitText(text, 1))) return false;
+        mExpectedSelStart += text.length() - mComposingText.length();
+        mExpectedSelEnd = mExpectedSelStart;
+        mComposingText.setLength(0);
+        if (composing) mComposingText.append(text);
+        else mCommittedTextBeforeComposingText.append(text);
+        return true;
+    }
+
     public void finishComposingText() {
         if (DEBUG_BATCH_NESTING) checkBatchEdit();
         if (DEBUG_PREVIOUS_TEXT) checkConsistencyForDebug();

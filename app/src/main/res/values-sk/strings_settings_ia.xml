@@ -41,11 +41,11 @@
     <string name="clear_learned_words_confirm_action">Vymazať</string>
     <string name="clear_learned_words_done">Naučené slová boli vymazané</string>
     <string name="smart_predictions_title">Inteligentné návrhy v zariadení</string>
-    <string name="smart_predictions_summary">Používať offline jazykový model Droneboard pre lepšie návrhy slov a ťahov v podporovaných jazykoch</string>
+    <string name="smart_predictions_summary">Používať offline jazykový model Starling Keyboard pre lepšie návrhy slov a ťahov v podporovaných jazykoch</string>
     <string name="dictionaries_summary">Vstavané a vlastné zoznamy slov</string>
     <string name="personal_dictionary_weight_label">Váha %1$d</string>
     <string name="personal_dictionary_empty_title">Zatiaľ žiadne slová</string>
-    <string name="personal_dictionary_empty_summary">Pridajte mená, slang alebo odborné výrazy, aby ich Droneboard navrhoval, alebo importujte zoznam zo súboru.</string>
+    <string name="personal_dictionary_empty_summary">Pridajte mená, slang alebo odborné výrazy, aby ich Starling Keyboard navrhoval, alebo importujte zoznam zo súboru.</string>
 
     <!-- Glide typing privacy confirmation -->
     <string name="typing_swipes_privacy_title">Nahrávať ťahy lokálne?</string>
@@ -54,12 +54,11 @@
 
     <!-- Voice dictation status -->
     <string name="dictation_status_ready_title">Pripravené na offline diktovanie</string>
-    <string name="dictation_status_ready_summary">Aplikácia Offline Speech to Text je v tomto zariadení nainštalovaná a aktívna.</string>
-    <string name="dictation_status_ready_short">Offline Speech to Text pripravené</string>
-    <string name="dictation_status_missing_short">Nainštalovať Offline Speech to Text</string>
-    <string name="dictation_status_unavailable_short">Offline Speech to Text vyžaduje pozornosť</string>
+    <string name="dictation_status_ready_summary">Aplikácia Starling Mobile je v tomto zariadení nainštalovaná a aktívna.</string>
+    <string name="dictation_status_ready_short">Starling Mobile pripravené</string>
+    <string name="dictation_status_missing_short">Nainštalovať Starling Mobile</string>
+    <string name="dictation_status_unavailable_short">Starling Mobile vyžaduje pozornosť</string>
     <string name="dictation_status_unsupported_short">Vyžaduje Android 13 alebo novší</string>
-    <string name="dictation_status_unsupported_detail">Vstavané offline diktovanie využíva rozhranie Androidu 13 na odovzdanie zvuku a na tejto verzii Androidu nie je dostupné.</string>
 
     <!-- Setup wizard -->
     <string name="setup_wizard_step_progress">Krok %1$d z %2$d</string>
@@ -73,8 +72,8 @@
     <string name="setup_step3_also_enabled">Zapnuté sú aj: %s</string>
     <string name="setup_step3_keep_one_language">Aspoň jeden jazyk musí zostať zapnutý.</string>
     <string name="setup_step3_autocorrect_title">Automatické opravy</string>
-    <string name="setup_step3_autocorrect_summary">Droneboard necháva automatické opravy predvolene vypnuté, aby sa slová potichu neprepisovali. Návrhy sa stále zobrazujú nad klávesnicou.</string>
-    <string name="setup_step4_try_title">Vyskúšajte Droneboard</string>
+    <string name="setup_step3_autocorrect_summary">Starling Keyboard necháva automatické opravy predvolene vypnuté, aby sa slová potichu neprepisovali. Návrhy sa stále zobrazujú nad klávesnicou.</string>
+    <string name="setup_step4_try_title">Vyskúšajte Starling Keyboard</string>
     <string name="setup_step4_try_subtitle">Ťukajte alebo píšte ťahom nižšie a hneď si klávesnicu vyskúšajte.</string>
     <string name="setup_step4_try_placeholder">Napíšte alebo potiahnite pár slov sem…</string>
     <string name="setup_step4_tips_title">Užitočné skratky</string>

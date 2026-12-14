@@ -314,7 +314,8 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
         // proprietary Google library, which Droneboard does not need
         val swipeResults = SwipeGestureDecoder.getSuggestions(
             wordComposer.composedDataSnapshot.mInputPointers, ngramContext, keyboard,
-            Settings.getValues().mSecondaryLocales, inputStyle != InputStyle.UPDATE_BATCH
+            Settings.getValues().mSecondaryLocales, inputStyle != InputStyle.UPDATE_BATCH,
+            settingsValuesForSuggestion
         )?.takeIf { it.isNotEmpty() }
         val suggestionResults = swipeResults ?: if (helium314.keyboard.latin.utils.JniUtils.sHaveGestureLib) {
             mDictionaryFacilitator.getSuggestionResults(
@@ -407,12 +408,12 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
         // Droneboard: the language model sees more than the n-gram context (punctuation, earlier words), so the
         // key includes its context; stand-in answers (model still loading, timeout) are not cached
         val key = ngramContext to NeuralLanguageModel.contextKey(LanguageModelSuggestions.contextWords(ngramContext))
-        val cachedResults = nextWordSuggestionsCache[key]
+        val cachedResults = if (settingsValuesForSuggestion.mPrivateField) null else nextWordSuggestionsCache[key]
         if (cachedResults != null) return cachedResults
         val generation = nextWordCacheGeneration
         val newResults = mDictionaryFacilitator.getSuggestionResults(ComposedData(InputPointers(1),
             false, ""), ngramContext, keyboard, settingsValuesForSuggestion, SESSION_ID_TYPING, inputStyle)
-        if (newResults.cacheable) synchronized(nextWordCacheLock) {
+        if (!settingsValuesForSuggestion.mPrivateField && newResults.cacheable) synchronized(nextWordCacheLock) {
             if (generation != nextWordCacheGeneration) return@synchronized // cleared meanwhile: may be stale
             if (nextWordSuggestionsCache.size > NEXT_WORD_CACHE_SIZE) nextWordSuggestionsCache.clear()
             nextWordSuggestionsCache[key] = newResults

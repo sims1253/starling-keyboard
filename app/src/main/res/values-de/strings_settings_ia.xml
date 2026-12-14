@@ -40,11 +40,11 @@
     <string name="clear_learned_words_confirm_action">Löschen</string>
     <string name="clear_learned_words_done">Gelernte Wörter gelöscht</string>
     <string name="smart_predictions_title">Smarte Offline-Vorschläge</string>
-    <string name="smart_predictions_summary">Lokales Droneboard-Sprachmodell für bessere Wort- und Wischvorschläge in unterstützten Sprachen nutzen</string>
+    <string name="smart_predictions_summary">Lokales Starling Keyboard-Sprachmodell für bessere Wort- und Wischvorschläge in unterstützten Sprachen nutzen</string>
     <string name="dictionaries_summary">Integrierte und eigene Wortlisten</string>
     <string name="personal_dictionary_weight_label">Gewicht %1$d</string>
     <string name="personal_dictionary_empty_title">Noch keine Wörter</string>
-    <string name="personal_dictionary_empty_summary">Füge Namen, Slang oder Fachbegriffe hinzu, damit Droneboard sie vorschlägt, oder importiere eine Wortliste.</string>
+    <string name="personal_dictionary_empty_summary">Füge Namen, Slang oder Fachbegriffe hinzu, damit Starling Keyboard sie vorschlägt, oder importiere eine Wortliste.</string>
 
     <!-- Glide typing privacy confirmation -->
     <string name="typing_swipes_privacy_title">Wischgesten lokal aufzeichnen?</string>
@@ -53,12 +53,11 @@
 
     <!-- Voice dictation status -->
     <string name="dictation_status_ready_title">Bereit für Offline-Diktat</string>
-    <string name="dictation_status_ready_summary">Offline Speech to Text ist auf diesem Gerät installiert und aktiv.</string>
-    <string name="dictation_status_ready_short">Offline Speech to Text bereit</string>
-    <string name="dictation_status_missing_short">Offline Speech to Text installieren</string>
-    <string name="dictation_status_unavailable_short">Offline Speech to Text prüfen</string>
+    <string name="dictation_status_ready_summary">Starling Mobile ist auf diesem Gerät installiert und aktiv.</string>
+    <string name="dictation_status_ready_short">Starling Mobile bereit</string>
+    <string name="dictation_status_missing_short">Starling Mobile installieren</string>
+    <string name="dictation_status_unavailable_short">Starling Mobile prüfen</string>
     <string name="dictation_status_unsupported_short">Erfordert Android 13 oder neuer</string>
-    <string name="dictation_status_unsupported_detail">Das integrierte Offline-Diktat nutzt die Audio-Schnittstelle von Android 13 und ist auf dieser Android-Version nicht verfügbar.</string>
 
     <!-- Setup wizard -->
     <string name="setup_wizard_step_progress">Schritt %1$d von %2$d</string>
@@ -72,8 +71,8 @@
     <string name="setup_step3_also_enabled">Außerdem aktiv: %s</string>
     <string name="setup_step3_keep_one_language">Mindestens eine Sprache muss aktiv bleiben.</string>
     <string name="setup_step3_autocorrect_title">Autokorrektur</string>
-    <string name="setup_step3_autocorrect_summary">Droneboard lässt die Autokorrektur standardmäßig aus, damit Wörter nicht unbemerkt ersetzt werden. Vorschläge erscheinen weiterhin über der Tastatur.</string>
-    <string name="setup_step4_try_title">Droneboard ausprobieren</string>
+    <string name="setup_step3_autocorrect_summary">Starling Keyboard lässt die Autokorrektur standardmäßig aus, damit Wörter nicht unbemerkt ersetzt werden. Vorschläge erscheinen weiterhin über der Tastatur.</string>
+    <string name="setup_step4_try_title">Starling Keyboard ausprobieren</string>
     <string name="setup_step4_try_subtitle">Tippe oder wische unten, um deine neue Tastatur direkt zu testen.</string>
     <string name="setup_step4_try_placeholder">Hier ein paar Wörter tippen oder wischen…</string>
     <string name="setup_step4_tips_title">Praktische Kurzbefehle</string>

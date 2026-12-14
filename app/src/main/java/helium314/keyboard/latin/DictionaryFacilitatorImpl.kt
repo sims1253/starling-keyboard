@@ -352,13 +352,14 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
         suggestion: String, wasAutoCapitalized: Boolean, ngramContext: NgramContext,
         timeStampInSeconds: Long, blockPotentiallyOffensive: Boolean
     ) {
+        val sv = Settings.getValues()
+        if (sv.mIncognitoModeEnabled) return
         val words = suggestion.splitOnWhitespace().dropLastWhile { it.isEmpty() }
 
         if (wasAutoCapitalized && !ngramContext.isBeginningOfSentenceContext)
             return // could be word caps text field, too much danger of adding wrong capitalization
 
         // Add word to user dictionary if it is in no other dictionary except user history dictionary (i.e. typed again).
-        val sv = Settings.getValues()
         if (sv.mAddToPersonalDictionary // require the opt-in
             && sv.mAutoCorrectEnabled == sv.mAutoCorrectionEnabledPerUserSettings // don't add if user wants autocorrect but input field does not, see https://github.com/HeliBorg/HeliBoard/issues/427#issuecomment-1905438000
             && dictionaryGroups[0].hasDict(Dictionary.TYPE_USER_HISTORY) // require personalized suggestions
@@ -497,8 +498,8 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
         val dictionaryGroup = clearlyPreferredDictionaryGroup ?: return
         val userDict = dictionaryGroup.getSubDict(Dictionary.TYPE_USER) ?: return
         val userHistoryDict = dictionaryGroup.getSubDict(Dictionary.TYPE_USER_HISTORY) ?: return
-        if (isValidWord(word, DictionaryFacilitator.ALL_DICTIONARY_TYPES, dictionaryGroup))
-            return // valid word, no reason to auto-add it to personal dict
+        // The preferred language determines where to learn, never which words count as known.
+        if (isValidSpellingWord(word)) return
         if (userDict.isInDictionary(word))
             return // should never happen, but better be safe
 
@@ -518,7 +519,7 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
     }
 
     override fun adjustConfidences(word: String, wasAutoCapitalized: Boolean) {
-        if (dictionaryGroups.size == 1 || word.contains(Constants.WORD_SEPARATOR))
+        if (Settings.getValues().mIncognitoModeEnabled || dictionaryGroups.size == 1 || word.contains(Constants.WORD_SEPARATOR))
             return
 
         // if the exact word is in contacts or apps, do nothing because it's in all dict groups
@@ -700,6 +701,8 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
         val suggestions = ArrayList<SuggestedWordInfo>()
         val weightForLocale = dictGroup.getWeightForLocale(dictionaryGroups, composedData.mIsBatchMode)
         for (dictType in DictionaryFacilitator.ALL_DICTIONARY_TYPES) {
+            if (settingsValuesForSuggestion.mPrivateField &&
+                (dictType == Dictionary.TYPE_USER_HISTORY || dictType == Dictionary.TYPE_USER)) continue
             val dictionary = dictGroup.getDict(dictType) ?: continue
             val dictionarySuggestions = dictionary.getSuggestions(composedData, ngramContext, proximityInfoHandle,
                 settingsValuesForSuggestion, sessionId, weightForLocale, weightOfLangModelVsSpatialModel
