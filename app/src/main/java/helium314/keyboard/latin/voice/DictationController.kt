@@ -155,6 +155,7 @@ class DictationController(private val ime: LatinIME) : VoiceInputView.Actions {
                 editor?.clearPreview()
                 state = State.DRAFT
                 draft = transcript
+                showPanel(VoiceInputView.Mode.INFO, ime.getString(R.string.voice_draft), null)
                 panel?.showDraft(transcript.text, transcript.showingRaw)
             } else insert(transcript)
         }
@@ -196,7 +197,8 @@ class DictationController(private val ime: LatinIME) : VoiceInputView.Actions {
         if (state != State.RECORDING) return
         state = State.TRANSCRIBING
         main.removeCallbacks(recordingLimit)
-        showPanel(VoiceInputView.Mode.TRANSCRIBING, ime.getString(R.string.voice_transcribing), micLabel(lastStatus))
+        // Return immediately to the typing keyboard while Starling finalizes the take.
+        hidePanel()
         engine?.stop() ?: client?.stop()
     }
 
@@ -298,7 +300,13 @@ class DictationController(private val ime: LatinIME) : VoiceInputView.Actions {
     /** Anything typed/swiped/picked by the user after dictation: the block is theirs now and the pill goes away. */
     fun onOtherInput() {
         if (typing) return
-        if (client != null || offered != null) cancel()
+        if (state == State.TRANSCRIBING) {
+            if (isSameField()) editor?.keepPreview()
+            endSession(cancel = true)
+            editor = null
+        } else if (client != null || offered != null) {
+            cancel()
+        }
         clearUndoState(resumeSuggestions = false)
     }
 
@@ -330,7 +338,13 @@ class DictationController(private val ime: LatinIME) : VoiceInputView.Actions {
     }
 
     fun onKeyEvent(backspace: Boolean): Boolean {
-        if (client != null || offered != null) cancel()
+        if (state == State.TRANSCRIBING) {
+            if (isSameField()) editor?.keepPreview()
+            endSession(cancel = true)
+            editor = null
+        } else if (client != null || offered != null) {
+            cancel()
+        }
         if (typedBlock.isEmpty() && deletedBlock == null) return false
         if (backspace && typedBlock.isNotEmpty()
             && ime.prefs().getBoolean(Settings.PREF_DICTATION_BACKSPACE_UNDO, Defaults.PREF_DICTATION_BACKSPACE_UNDO)
