@@ -1351,6 +1351,16 @@ public class LatinIME extends InputMethodService implements
         mKeyboardActionListener.onCodeInput(codePoint, x, y, isKeyRepeat);
     }
 
+    @Override
+    public void onVoicePressDown(final long eventTimeMs) {
+        mDictation.onMicPressDown(eventTimeMs);
+    }
+
+    @Override
+    public void onVoicePressUp(final long eventTimeMs, final boolean cancelled) {
+        mDictation.onMicPressUp(eventTimeMs, cancelled);
+    }
+
     // This method is public for testability of LatinIME, but also in the future it should
     // completely replace #onCodeInput.
     public void onEvent(@NonNull final Event event) {

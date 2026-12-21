@@ -85,6 +85,8 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     interface Listener {
         fun pickSuggestionManually(word: SuggestedWordInfo?)
         fun onCodeInput(primaryCode: Int, x: Int, y: Int, isKeyRepeat: Boolean)
+        fun onVoicePressDown(eventTimeMs: Long) {}
+        fun onVoicePressUp(eventTimeMs: Long, cancelled: Boolean) {}
         fun removeSuggestion(word: String?)
         fun removeExternalSuggestions()
         fun onSwipeDownOnToolbar()
@@ -926,9 +928,33 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         pinnedKeys.addView(copy)
     }
 
+    @SuppressLint("ClickableViewAccessibility")
     private fun setupKey(view: ImageButton, colors: Colors) {
         view.setOnClickListener(this)
-        view.setOnLongClickListener(this)
+        if (view.tag == ToolbarKey.VOICE) {
+            // Push-to-talk (hold-to-talk) with quick-tap hands-free fallback.
+            view.setOnTouchListener { v, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        v.isPressed = true
+                        v.parent?.requestDisallowInterceptTouchEvent(true)
+                        AudioAndHapticFeedbackManager.getInstance()
+                            .performHapticAndAudioFeedback(KeyCode.VOICE_INPUT, v, HapticEvent.KEY_PRESS)
+                        listener.onVoicePressDown(event.eventTime)
+                        true
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        v.isPressed = false
+                        v.parent?.requestDisallowInterceptTouchEvent(false)
+                        listener.onVoicePressUp(event.eventTime, event.actionMasked == MotionEvent.ACTION_CANCEL)
+                        true
+                    }
+                    else -> false
+                }
+            }
+        } else {
+            view.setOnLongClickListener(this)
+        }
         (view.layoutParams as LinearLayout.LayoutParams).weight = 1f
         colors.setColor(view, ColorType.TOOL_BAR_KEY)
         colors.setBackground(view, ColorType.STRIP_BACKGROUND)
