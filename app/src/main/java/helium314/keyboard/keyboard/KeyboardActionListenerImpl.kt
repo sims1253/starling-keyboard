@@ -3,6 +3,7 @@ package helium314.keyboard.keyboard
 
 import android.text.InputType
 import android.util.SparseArray
+import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.inputmethod.InputMethodSubtype
 import androidx.core.util.forEach
@@ -53,6 +54,9 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
         keyboardSwitcher.onPressKey(primaryCode, pointerCount, latinIME.currentAutoCapsState, latinIME.currentRecapitalizeState)
         // we need to use LatinIME for handling of key-down audio and haptics
         latinIME.hapticAndAudioFeedback(primaryCode, repeatCount, hapticEvent)
+        if (primaryCode == KeyCode.VOICE_INPUT && repeatCount == 0) {
+            latinIME.onVoicePressDown(SystemClock.uptimeMillis())
+        }
     }
 
     override fun onLongPressKey(primaryCode: Int) {
@@ -61,6 +65,9 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
     }
 
     override fun onReleaseKey(primaryCode: Int, withSliding: Boolean) {
+        if (primaryCode == KeyCode.VOICE_INPUT) {
+            latinIME.onVoicePressUp(SystemClock.uptimeMillis(), withSliding)
+        }
         metaOnReleaseKey(primaryCode)
         keyboardSwitcher.onReleaseKey(primaryCode, withSliding, latinIME.currentAutoCapsState, latinIME.currentRecapitalizeState)
     }

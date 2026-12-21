@@ -36,6 +36,7 @@ class DictationController(private val ime: LatinIME) : VoiceInputView.Actions {
         private const val UNDO_WINDOW_MS = 30_000L
         private const val CURSOR_SETTLE_MS = 300L
         private const val MAX_RECORDING_MS = 30 * 60_000L
+        private const val TAP_TOGGLE_MS = 250L
     }
 
     private enum class State { IDLE, CONNECTING, RECORDING, TRANSCRIBING, DRAFT }
@@ -61,8 +62,56 @@ class DictationController(private val ime: LatinIME) : VoiceInputView.Actions {
     private var typing = false
     private val actionTimeout = Runnable { clearUndoState(resumeSuggestions = true) }
     private var focusRequest: AudioFocusRequest? = null
+    // Push-to-talk (hold-to-talk) state: press starts immediately, release after
+    // >= TAP_TOGGLE_MS stops immediately; quick tap stays hands-free.
+    private var holdingMic = false
+    private var holdDownMs = 0L
+    private var stopOnUp = false
+    private var stopOnReady = false
+    private var suppressNextMicClick = false
+
+    fun onMicPressDown(eventTimeMs: Long) {
+        if (!supported || locked()) return
+        if (state == State.IDLE) {
+            if (panel != null) {
+                suppressNextMicClick = true
+                cancel()
+                return
+            }
+            holdingMic = true
+            holdDownMs = eventTimeMs
+            stopOnUp = false
+            stopOnReady = false
+            suppressNextMicClick = true
+            start()
+            if (state == State.IDLE) holdingMic = false
+        } else if (state == State.RECORDING || state == State.CONNECTING) {
+            holdingMic = false
+            stopOnUp = true
+            suppressNextMicClick = true
+        }
+    }
+
+    fun onMicPressUp(eventTimeMs: Long, cancelled: Boolean) {
+        if (holdingMic) {
+            holdingMic = false
+            val heldMs = eventTimeMs - holdDownMs
+            if (cancelled || heldMs >= TAP_TOGGLE_MS) {
+                if (state == State.RECORDING) stopRecording()
+                else if (state == State.CONNECTING) stopOnReady = true
+            }
+        } else if (stopOnUp) {
+            stopOnUp = false
+            if (state == State.RECORDING) stopRecording()
+            else if (state == State.CONNECTING) stopOnReady = true
+        }
+    }
 
     fun onMicKey() {
+        if (suppressNextMicClick) {
+            suppressNextMicClick = false
+            return
+        }
         if (!supported || locked()) return
         if (state == State.RECORDING) stopRecording()
         else if (state == State.IDLE) {
@@ -122,6 +171,10 @@ class DictationController(private val ime: LatinIME) : VoiceInputView.Actions {
     private val listener = object : StarlingDictationClient.Listener {
         override fun ready(sink: AudioSink?) {
             if (!isSameField() || locked()) return cancel()
+            if (stopOnReady) {
+                stopOnReady = false
+                return cancel()
+            }
             state = State.RECORDING
             main.postDelayed(recordingLimit, MAX_RECORDING_MS)
             if (sink == null) {
@@ -203,6 +256,9 @@ class DictationController(private val ime: LatinIME) : VoiceInputView.Actions {
     }
 
     private fun endSession(cancel: Boolean) {
+        holdingMic = false
+        stopOnUp = false
+        stopOnReady = false
         main.removeCallbacks(recordingLimit)
         engine?.stop(discardAudio = true)
         engine = null
